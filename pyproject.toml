@@ -31,7 +31,11 @@ dev = [
 ]
 
 [dependency-groups]
-dev = ["pytest", "ruff"]
+dev = [
+    "pytest",
+    "pytest-asyncio>=1.5.0",
+    "ruff",
+]
 
 [build-system]
 requires = ["hatchling"]
