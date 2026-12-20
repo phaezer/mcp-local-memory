@@ -1,12 +1,28 @@
 """Memory management tools for the MCP server."""
 
 from datetime import datetime
+from pathlib import Path
 from typing import Optional
 
 from fastmcp import FastMCP
 from pydantic import Field
 
 from ..config import MemoryConfig
+
+
+def resolve_memory_path(memories_dir: Path, filename: str) -> Path | None:
+    """Resolve a client-supplied memory filename to a path inside memories_dir.
+
+    Returns None if the filename is not a plain ``.md`` file name or would
+    resolve (including via symlinks) to anywhere outside memories_dir.
+    """
+    if not filename or Path(filename).name != filename or not filename.endswith(".md"):
+        return None
+    base = memories_dir.resolve()
+    candidate = (base / filename).resolve()
+    if candidate.parent != base:
+        return None
+    return candidate
 
 
 def register_tools(mcp: FastMCP, config: MemoryConfig) -> None:
@@ -72,7 +88,12 @@ tags: {tags if tags else ""}
         Returns:
             dict with memory content and metadata
         """
-        file_path = config.memories_dir / filename
+        file_path = resolve_memory_path(config.memories_dir, filename)
+        if file_path is None:
+            return {
+                "success": False,
+                "error": f"Invalid memory filename: {filename}"
+            }
 
         if not file_path.exists():
             return {
@@ -201,7 +222,12 @@ tags: {tags if tags else ""}
         Returns:
             dict with success status
         """
-        file_path = config.memories_dir / filename
+        file_path = resolve_memory_path(config.memories_dir, filename)
+        if file_path is None:
+            return {
+                "success": False,
+                "error": f"Invalid memory filename: {filename}"
+            }
 
         if not file_path.exists():
             return {
@@ -249,7 +275,12 @@ tags: {tags if tags else ""}
         Returns:
             dict with success status
         """
-        file_path = config.memories_dir / filename
+        file_path = resolve_memory_path(config.memories_dir, filename)
+        if file_path is None:
+            return {
+                "success": False,
+                "error": f"Invalid memory filename: {filename}"
+            }
 
         if not file_path.exists():
             return {
