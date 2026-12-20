@@ -1,8 +1,11 @@
 """Tests for memory management tools."""
 
+from pathlib import Path
+
 import pytest
 
 from mcp_local_memory.config import MemoryConfig
+from mcp_local_memory.tools import resolve_memory_path
 
 
 def test_memory_config_paths(memory_config: MemoryConfig) -> None:
@@ -40,3 +43,30 @@ async def test_memory_operations() -> None:
     # - delete_memory tool
     # - list_memories tool
     pass
+
+
+@pytest.mark.parametrize(
+    "filename",
+    ["../secret.md", "../../etc/passwd", "sub/note.md", "/etc/passwd", "..", "", "note.txt"],
+)
+def test_resolve_memory_path_rejects_unsafe_names(
+    memory_config: MemoryConfig, filename: str
+) -> None:
+    """Filenames that escape the memories dir or aren't plain .md names are rejected."""
+    assert resolve_memory_path(memory_config.memories_dir, filename) is None
+
+
+def test_resolve_memory_path_rejects_symlink_escape(
+    memory_config: MemoryConfig, temp_project_dir: Path
+) -> None:
+    """A symlink inside the memories dir pointing outside it is rejected."""
+    outside = temp_project_dir / "outside.md"
+    outside.write_text("secret", encoding="utf-8")
+    (memory_config.memories_dir / "link.md").symlink_to(outside)
+    assert resolve_memory_path(memory_config.memories_dir, "link.md") is None
+
+
+def test_resolve_memory_path_accepts_plain_name(memory_config: MemoryConfig) -> None:
+    """A plain .md filename resolves inside the memories dir."""
+    path = resolve_memory_path(memory_config.memories_dir, "20260101-000000-note.md")
+    assert path == memory_config.memories_dir.resolve() / "20260101-000000-note.md"
