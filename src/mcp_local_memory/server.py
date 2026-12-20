@@ -6,7 +6,7 @@ from .config import MemoryConfig
 from .tools import register_tools
 
 # Initialize the MCP server
-mcp = FastMCP("local-project-memory")
+mcp = FastMCP("mcp-local-memory")
 
 # Initialize configuration
 config = MemoryConfig()
